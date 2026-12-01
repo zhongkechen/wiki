@@ -1,0 +1,92 @@
+---
+title: "Your application runs across three Availability Zones. Is it really highly available?"
+description: "How shared dependencies, spare capacity, and failover design determine what survives an outage."
+date: 2026-11-30
+categories:
+  - Distributed Systems
+  - System Design
+  - High Availability
+  - AWS
+  - Cloud Architecture
+  - SRE
+---
+
+[Tech Blog](../../index.qmd) · [简体中文](../../../posts/2026-11-30-failure-domains/index.qmd){lang="zh-Hans" hreflang="zh-Hans" rel="alternate"}
+
+Imagine a microservice deployed across three AZs.
+
+Each zone has its own application instances, load balancing capacity, and redundant infrastructure.
+
+Everything looks resilient on the architecture diagram.
+
+Then a shared database becomes unavailable.
+
+All three zones stop serving requests.
+
+The infrastructure is distributed, but the failure is not isolated.
+
+This is the difference between redundancy and failure isolation.
+
+## 1. A failure domain is about what can fail together
+
+Two components deployed in different locations are not necessarily independent.
+
+They may still share:
+
+- A database or cache cluster
+- DNS or identity services
+- Network infrastructure
+- Deployment pipelines
+- Configuration and control planes
+
+Any shared dependency can become a correlated failure source.
+
+Adding replicas doesn’t eliminate a shared bottleneck.
+
+## 2. Surviving a failure requires spare capacity
+
+Imagine three AZs, each operating at 80% of its maximum capacity.
+
+If one zone fails, its traffic shifts to the remaining two.
+
+Their utilization would theoretically rise to 120%.
+
+Now the original infrastructure failure can trigger a cascading overload.
+
+Under evenly distributed traffic, each zone needs to operate below roughly 67% capacity to absorb the loss of one of three zones.
+
+In practice, additional headroom is needed.
+
+This is why availability planning must consider capacity, not just replica count.
+
+## 3. Multi-region introduces another layer of complexity
+
+Deploying a secondary region is only the beginning.
+
+What happens if failover requires an API hosted in the failed region?
+
+What if the secondary database is behind the primary?
+
+What if both regions accept writes during a network partition?
+
+Multi-region disaster recovery requires explicit decisions about:
+
+- Recovery Time Objective (RTO)
+- Recovery Point Objective (RPO)
+- Replication and consistency
+- Traffic failover
+- Write ownership and split-brain prevention
+
+Cross-region synchronous replication can improve durability guarantees, but increases latency and may reduce write availability during partitions.
+
+Asynchronous replication reduces coordination costs but introduces potential data loss during failover.
+
+**The key takeaway**
+
+High availability is not measured by how many locations your system occupies.
+
+It’s measured by how much functionality survives when an entire failure domain disappears.
+
+Redundancy without isolation can create an illusion of resilience.
+
+When was the last time your team tested regional failover without relying on the failed region?
