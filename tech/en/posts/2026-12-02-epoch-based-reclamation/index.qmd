@@ -1,0 +1,94 @@
+---
+title: "You’ve successfully removed a node from a lock-free data structure. Can you safely free its memory?"
+description: "Why atomic removal doesn’t guarantee memory safety, how Epoch-Based Reclamation works in Rust’s crossbeam-epoch, and the stalled-reader tradeoff."
+date: 2026-12-02
+categories:
+  - Concurrency
+  - Systems Programming
+  - Rust
+  - Performance Engineering
+  - Software Engineering
+---
+
+[Tech Blog](../../index.qmd) · [简体中文](../../../posts/2026-12-02-epoch-based-reclamation/index.qmd){lang="zh-Hans" hreflang="zh-Hans" rel="alternate"}
+
+Not necessarily.
+
+Imagine two threads accessing a lock-free linked list.
+
+- Thread A reads a pointer to node X.
+- Thread B uses an atomic Compare-And-Swap (CAS) operation to remove X from the list.
+- The removal succeeds.
+- Thread B frees X.
+- Thread A resumes and dereferences its pointer.
+
+You now have a Use-after-free bug.
+
+The atomic operation worked exactly as intended.
+
+The memory management did not.
+
+CAS guarantees atomic pointer updates, not object lifetime safety.
+
+This is where Epoch-Based Reclamation (EBR) comes in.
+
+## 1. Separate logical removal from physical reclamation
+
+Instead of freeing a removed object immediately, EBR delays reclamation until no active reader can still reference it.
+
+The basic mechanism:
+
+- Threads announce their participation in a global epoch before accessing shared objects.
+- Removed objects are placed in a retired list.
+- The global epoch advances as participating threads progress.
+- Objects are reclaimed only after potentially referencing readers have exited their protected sections.
+
+Rather than tracking every object reference, EBR tracks groups of readers through epochs.
+
+This can significantly reduce synchronization overhead on the read path.
+
+## 2. A real-world example: Rust’s crossbeam-epoch
+
+A thread pins itself before accessing shared data:
+
+```rust
+let guard = epoch::pin();
+```
+
+Once an object has been safely removed, its destruction can be deferred:
+
+```rust
+guard.defer_destroy(removed);
+```
+
+The second operation requires the appropriate `unsafe` contract.
+
+The object is no longer logically accessible through the data structure, but its memory remains available until reclamation is safe.
+
+## 3. The hidden problem: A stalled reader
+
+Imagine one thread enters a protected section and never leaves.
+
+Meanwhile, other threads continue removing thousands of objects per second.
+
+Those retired objects accumulate because the reclamation mechanism cannot safely determine that all relevant readers are finished.
+
+The data structure may continue making progress while memory usage grows indefinitely.
+
+This reveals an important distinction:
+
+Lock-free operations do not necessarily imply lock-free memory reclamation.
+
+## 4. The engineering tradeoff
+
+EBR offers low read-path overhead and efficient batched reclamation.
+
+But long-running or stalled readers can delay reclamation.
+
+Alternatives such as Hazard Pointers explicitly protect individual objects, introducing different synchronization costs and progress guarantees.
+
+Avoid holding epoch guards across blocking I/O or long-running operations.
+
+**The key takeaway:**
+
+Removing an object and proving that nobody can still access it are two separate concurrency problems.
