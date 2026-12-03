@@ -1,0 +1,26 @@
+---
+title: "Some GitHub Repositories Can Turn Off Issues in the AI Era"
+subtitle: The Chinese original appeared on LinkedIn
+description: "Use draft pull requests to share runnable reproductions, tests, or design proposals so open-source maintainers have something concrete to discuss."
+date: 2026-11-19
+categories:
+  - Software Engineering
+  - AI-Assisted Development
+  - Open Source Collaboration
+---
+
+[Tech Blog](../../index.qmd) · [简体中文](../../../posts/2026-11-19-github-issues-draft-prs/index.qmd){lang="zh-Hans" hreflang="zh-Hans" rel="alternate"}
+
+When I found a bug in an open-source project, I used to open an issue with steps to reproduce it and a description of the expected behavior. A maintainer then had to reproduce it, find the relevant code, and decide when to fix it. Even a small bug could spend months waiting at that handoff.
+
+These days, I might open a pull request right away, **even if I don't know how to fix the bug yet.**
+
+Suppose a command-line tool accepts `--output-dir` but still writes the file to the current directory. I can ask AI to help narrow the problem down to a dozen or so lines of script, document the command to run, the actual output, and what I expected, and open a draft PR. The maintainer can check out the branch and run the script, saving time on setup, guessing which arguments I used, and asking follow-up questions.
+
+If the fix is clear, I can submit it with a test. If I'm unsure whether the behavior is a bug, I can include a minimal reproduction and links to the relevant documentation and ask the maintainers what should happen. If I want to change an API and the design is still open, I can start with a design document that shows a few options and examples of how callers would use them. That gives everyone a concrete interface to discuss.
+
+These PRs can start with a reproduction, a document, or a test. Once everyone agrees on the next step, I can add the implementation to the same PR. If the existing behavior turns out to be intentional, the reproduction might become a useful example in the documentation.
+
+That's why I think some GitHub repositories could try turning off Issues and tell contributors how to get started in the README. **Open a PR directly. Reproductions, tests, and design proposals are all contributions.** AI makes it easier to turn a report into something runnable, so the person who found the problem can hand over what they've already learned.
+
+If we can start discussing an open question in a draft PR before anyone has an answer, **what other workflows could we move into the PR in the AI era?**
